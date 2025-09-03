@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Guide to Maritime Cybersecurity Compliance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: The application is designed as a task-oriented, single-page dashboard to make the dense 33 CFR Part 101 Subpart F regulation digestible and actionable. The structure prioritizes user needs over the document's legal structure. It begins with the most time-sensitive information (Interactive Timeline), clarifies accountability (Key Roles), details major procedural actions (Compliance Actions Dashboard), and provides a granular self-assessment tool (Technical Controls Checklist). This layered approach allows a user (e.g., a manager or CySO) to get a quick overview and then drill down into specifics as needed. Navigation is handled by smooth-scrolling links from a sticky header, providing constant context and easy access to all sections. Interactivity (clickable timeline, dynamic progress chart, collapsible sections) is used to engage the user and transform a passive document into a practical compliance tool. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Key Compliance Deadlines (§101.655, §101.650(d)(4)) -> Goal: Inform/Change -> Viz/Presentation Method: Horizontal Timeline (HTML/CSS) -> Interaction: Click events to show details -> Justification: Visually prioritizes time-sensitive actions, more intuitive than a list. Library/Method: Vanilla JS + Tailwind.
+        - Report Info: Responsibilities of Owner/Operator vs. CySO (§101.620, §101.625) -> Goal: Compare -> Viz/Presentation Method: Side-by-side card layout -> Interaction: Static -> Justification: Clearly delineates roles for accountability. Library/Method: HTML + Tailwind Grid.
+        - Report Info: Self-Assessment Checklist (§101.650) -> Goal: Organize/Inform -> Viz/Presentation Method: Dynamic Donut Chart + Interactive Checklist -> Interaction: Checkboxes update the chart data -> Justification: Provides instant visual feedback on compliance progress, making the checklist engaging and useful. Library/Method: Chart.js (Canvas) + Vanilla JS.
+        - Report Info: Detailed Technical Requirements (§101.650) -> Goal: Organize -> Viz/Presentation Method: Collapsible accordion sections -> Interaction: Click to expand/collapse -> Justification: Manages information density, allowing users to focus on one category at a time. Library/Method: Vanilla JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfcfb;
+            color: #333;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 350px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        .nav-link {
+            transition: all 0.3s;
+        }
+        .nav-link:hover {
+            color: #d97706; /* amber-600 */
+        }
+        .timeline-item {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .timeline-item:hover {
+            transform: translateY(-4px);
+        }
+        .timeline-item.active .timeline-dot {
+            background-color: #d97706; /* amber-600 */
+            transform: scale(1.5);
+        }
+        .timeline-item.active .timeline-date {
+            color: #d97706; /* amber-600 */
+            font-weight: 700;
+        }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-gray-800">Maritime Cybersecurity Compliance</h1>
+                </div>
+                <nav class="hidden md:flex md:space-x-8">
+                    <a href="#timeline" class="nav-link text-gray-600 font-medium">Timeline</a>
+                    <a href="#roles" class="nav-link text-gray-600 font-medium">Key Roles</a>
+                    <a href="#actions" class="nav-link text-gray-600 font-medium">Compliance Actions</a>
+                    <a href="#controls" class="nav-link text-gray-600 font-medium">Technical Controls</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="text-center mb-16">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">Interactive Guide to 33 CFR Part 101 Subpart F</h2>
+            <p class="mt-4 max-w-2xl mx-auto text-lg text-gray-600">An actionable dashboard to help U.S. vessel and facility operators navigate the new cybersecurity regulations.</p>
+        </div>
+
+        <!-- Interactive Timeline Section -->
+        <section id="timeline" class="mb-20 scroll-mt-20">
+            <h3 class="text-2xl font-bold text-center text-gray-800 mb-4">Compliance Timeline</h3>
+            <p class="text-center text-gray-600 mb-12 max-w-3xl mx-auto">This timeline highlights the key dates and deadlines mandated by the regulation. Click on each milestone to see the specific requirements.</p>
+            <div class="w-full">
+                <!-- Timeline visual -->
+                <div class="relative">
+                    <div class="absolute left-1/2 w-0.5 h-full bg-gray-300"></div>
+                    <div id="timeline-container" class="space-y-16">
+                        <!-- Timeline items will be injected here by JS -->
+                    </div>
+                </div>
+                <!-- Details display area -->
+                <div id="timeline-details-container" class="mt-8 transition-all duration-500"></div>
+            </div>
+        </section>
+
+        <!-- Key Roles Section -->
+        <section id="roles" class="mb-20 scroll-mt-20">
+            <h3 class="text-2xl font-bold text-center text-gray-800 mb-4">Key Roles & Responsibilities</h3>
+            <p class="text-center text-gray-600 mb-12 max-w-3xl mx-auto">The regulation defines specific duties for the Owner/Operator and the designated Cybersecurity Officer (CySO). Understanding these roles is crucial for accountability.</p>
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h4 class="text-xl font-semibold mb-4 text-gray-900">Owner or Operator</h4>
+                    <ul class="space-y-3 text-gray-700">
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Ensure a Cybersecurity Plan is developed, approved, and maintained.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Designate a qualified Cybersecurity Officer (CySO) in writing.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Ensure the facility/vessel operates in compliance with the approved Plan.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Ensure development and execution of a Cyber Incident Response Plan.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Ensure all 'reportable cyber incidents' are reported to the National Response Center (NRC).</li>
+                         <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Ensure all required exercises, audits, and inspections are conducted.</li>
+                    </ul>
+                    <p class="text-sm mt-4 text-gray-500">Ref: §101.620</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h4 class="text-xl font-semibold mb-4 text-gray-900">Cybersecurity Officer (CySO)</h4>
+                    <ul class="space-y-3 text-gray-700">
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Conduct the Cybersecurity Assessment.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Ensure an annual audit of the Cybersecurity Plan is conducted.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Ensure prompt correction of problems identified from exercises, audits, or inspections.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Enhance cybersecurity awareness and ensure adequate training of personnel.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Ensure all Known Exploited Vulnerabilities (KEVs) are identified and mitigated without delay.</li>
+                        <li class="flex items-start"><span class="mr-2 mt-1 text-amber-600">&#10003;</span>Submit the Plan and any amendments for approval.</li>
+                    </ul>
+                     <p class="text-sm mt-4 text-gray-500">Ref: §101.625</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Compliance Actions Dashboard -->
+        <section id="actions" class="mb-20 scroll-mt-20">
+            <h3 class="text-2xl font-bold text-center text-gray-800 mb-4">Compliance Actions Dashboard</h3>
+            <p class="text-center text-gray-600 mb-12 max-w-3xl mx-auto">These are the core procedural requirements of the regulation. Each action involves documentation, periodic review, and specific execution steps.</p>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Cards will be injected by JS -->
+            </div>
+        </section>
+
+        <!-- Technical Controls Section -->
+        <section id="controls" class="scroll-mt-20">
+            <h3 class="text-2xl font-bold text-center text-gray-800 mb-4">Technical Controls & Self-Assessment</h3>
+             <p class="text-center text-gray-600 mb-12 max-w-3xl mx-auto">Use this checklist to assess your implementation of the specific technical security measures required by §101.650. Your progress is visualized in the chart.</p>
+            <div class="lg:grid lg:grid-cols-3 lg:gap-8">
+                <div class="lg:col-span-2">
+                    <div id="controls-accordion" class="space-y-4">
+                        <!-- Accordion items injected by JS -->
+                    </div>
+                </div>
+                <div class="mt-8 lg:mt-0">
+                    <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200 sticky top-24">
+                        <h4 class="text-xl font-semibold mb-4 text-center text-gray-900">Compliance Progress</h4>
+                        <div class="chart-container">
+                            <canvas id="complianceChart"></canvas>
+                        </div>
+                        <p id="progress-text" class="text-center mt-4 text-lg font-medium text-gray-700">0 / 24 Controls Implemented</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="bg-gray-100 border-t border-gray-200 mt-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-gray-600">
+            <p>This interactive guide is for informational purposes only and is based on 33 CFR Part 101 Subpart F. It does not constitute legal advice. Always refer to the official regulation text for full compliance details.</p>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // --- DATA ---
+    const timelineData = [
+        {
+            date: "January 12, 2026",
+            title: "Initial Cybersecurity Training Deadline",
+            description: "All personnel with access to IT or OT systems, including contractors, must complete their initial cybersecurity training. Key personnel must complete additional specialized training on their roles and responsibilities during a cyber incident.",
+            citation: "§101.650(d)(4)"
+        },
+        {
+            date: "July 16, 2027",
+            title: "Cybersecurity Plan Submission",
+            description: "The initial Cybersecurity Plan must be submitted to the appropriate Coast Guard authority (COTP, OCMI, or MSC) for review and approval. This is a hard deadline for all affected entities.",
+            citation: "§101.655"
+        },
+        {
+            date: "July 16, 2027",
+            title: "Initial Cybersecurity Assessment Deadline",
+            description: "The first comprehensive Cybersecurity Assessment must be completed. This assessment analyzes all networks to identify vulnerabilities and forms the basis of the Cybersecurity Plan.",
+            citation: "§101.650(e)(1)"
+        },
+        {
+            date: "Ongoing",
+            title: "Annual & Recurring Requirements",
+            description: "Compliance is continuous. This includes annual training refreshers, annual plan audits, biannual drills, and annual exercises. KEVs must be patched 'without delay'.",
+            citation: "Various"
+        }
+    ];
+
+    const actionsData = [
+        {
+            title: "Cybersecurity Plan",
+            icon: '&#128220;',
+            summary: "Develop, implement, and maintain a comprehensive plan detailing all cybersecurity measures.",
+            details: "The Cybersecurity Plan is the core document for compliance. It must be submitted for Coast Guard approval and is valid for 5 years. It must be audited annually and amended whenever there are significant changes to operations or following an audit's findings. The plan must detail everything from organizational structure to incident reporting procedures."
+        },
+        {
+            title: "Assessments & Audits",
+            icon: '&#128270;',
+            summary: "Conduct annual risk assessments, annual internal audits, and periodic penetration tests.",
+            details: "An initial Cybersecurity Assessment is due by July 16, 2027, and must be conducted annually thereafter. The Cybersecurity Plan must be audited annually by personnel independent of the duties being audited. A penetration test is required in conjunction with each 5-year plan renewal."
+        },
+        {
+            title: "Drills & Exercises",
+            icon: '&#128674;',
+            summary: "Test personnel proficiency and plan effectiveness through regular drills and exercises.",
+            details: "Cybersecurity drills must be conducted at least twice each calendar year to test individual elements of the plan. A more comprehensive exercise (e.g., tabletop, full-scale) must be conducted at least once each calendar year, with no more than 18 months between them."
+        },
+        {
+            title: "Training & Awareness",
+            icon: '&#128100;',
+            summary: "Implement a robust training program for all personnel with IT/OT system access.",
+            details: "Initial training is due by Jan 12, 2026, with annual refreshers required. Training must cover threat recognition, incident reporting, and OT-specific security. New hires must be trained within 30 days. All training activities must be documented."
+        }
+    ];
+
+    const controlsData = [
+        {
+            category: "Account Security Measures",
+            citation: "§101.650(a)",
+            items: [
+                "Enable automatic account lockout after repeated failed login attempts.",
+                "Change default passwords before using any IT or OT system.",
+                "Maintain a minimum password strength on all systems.",
+                "Implement multifactor authentication (MFA) on IT and remote OT systems.",
+                "Apply the principle of least privilege to all privileged accounts.",
+                "Ensure users maintain separate credentials on critical IT and OT systems.",
+                "Remove or revoke user credentials when a user leaves the organization."
+            ]
+        },
+        {
+            category: "Device Security Measures",
+            citation: "§101.650(b)",
+            items: [
+                "Maintain a list of approved hardware, firmware, and software.",
+                "Disable applications running executable code by default on critical systems.",
+                "Maintain an accurate inventory of all network-connected systems.",
+                "Maintain accurate documentation of network maps and OT device configurations."
+            ]
+        },
+        {
+            category: "Data Security & Resilience",
+            citation: "§101.650(c), (g)",
+            items: [
+                "Securely capture, store, and protect system logs.",
+                "Deploy effective encryption for sensitive data and traffic where feasible.",
+                "Perform and frequently test backups of critical IT and OT systems."
+            ]
+        },
+        {
+            category: "Risk Management",
+            citation: "§101.650(e)",
+            items: [
+                "Patch Known Exploited Vulnerabilities (KEVs) without delay.",
+                "Maintain a method to receive and act on publicly submitted vulnerabilities.",
+                "Conduct vulnerability scans as specified in the Cybersecurity Plan."
+            ]
+        },
+        {
+            category: "Network & Physical Security",
+            citation: "§101.650(h), (i)",
+            items: [
+                "Implement segmentation between IT and OT networks.",
+                "Log and monitor all connections between IT and OT systems.",
+                "Limit physical access to IT/OT equipment to authorized personnel.",
+                "Block, disable, or remove unused physical access ports."
+            ]
+        }
+    ];
+
+    // --- RENDER FUNCTIONS ---
+    const timelineContainer = document.getElementById('timeline-container');
+    const timelineDetailsContainer = document.getElementById('timeline-details-container');
+    
+    timelineData.forEach((item, index) => {
+        const sideClass = index % 2 === 0 ? 'md:ml-auto md:pl-16' : 'md:mr-auto md:pr-16';
+        const textAlign = index % 2 === 0 ? 'md:text-left' : 'md:text-right';
+        const timelineItem = document.createElement('div');
+        timelineItem.className = `timeline-item relative w-full md:w-1/2 mx-auto ${sideClass}`;
+        timelineItem.dataset.index = index;
+        timelineItem.innerHTML = `
+            <div class="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-gray-300 timeline-dot transition-all ${index % 2 === 0 ? 'left-0 -ml-2 md:left-auto md:-ml-0 md:right-0 md:-mr-2' : 'right-0 -mr-2 md:right-auto md:-mr-0 md:left-0 md:-ml-2'}"></div>
+            <div class="bg-white p-4 rounded-lg shadow-md border border-gray-200">
+                <p class="font-bold text-lg timeline-date text-gray-800 ${textAlign}">${item.date}</p>
+                <p class="font-semibold text-gray-700 ${textAlign}">${item.title}</p>
+            </div>
+        `;
+        timelineContainer.appendChild(timelineItem);
+    });
+
+    const actionsContainer = document.querySelector('#actions .grid');
+    actionsData.forEach(action => {
+        const card = document.createElement('div');
+        card.className = "bg-white p-6 rounded-lg shadow-md border border-gray-200 flex flex-col items-center text-center";
+        card.innerHTML = `
+            <div class="text-4xl mb-4">${action.icon}</div>
+            <h4 class="text-lg font-semibold text-gray-900 mb-2">${action.title}</h4>
+            <p class="text-gray-600 flex-grow">${action.summary}</p>
+            <p class="mt-4 text-sm text-gray-500">${action.details}</p>
+        `;
+        actionsContainer.appendChild(card);
+    });
+
+    const accordionContainer = document.getElementById('controls-accordion');
+    controlsData.forEach((controlGroup, index) => {
+        const accordionItem = document.createElement('div');
+        accordionItem.className = 'bg-white rounded-lg shadow-md border border-gray-200';
+        accordionItem.innerHTML = `
+            <button class="w-full flex justify-between items-center p-4 text-left font-semibold text-gray-800 focus:outline-none">
+                <span>${controlGroup.category} (${controlGroup.citation})</span>
+                <span class="transform transition-transform duration-300">&#9662;</span>
+            </button>
+            <div class="px-4 pb-4 hidden">
+                <ul class="space-y-3 text-gray-700">
+                    ${controlGroup.items.map(item => `
+                        <li class="flex items-start">
+                            <input type="checkbox" class="control-checkbox h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500 mt-1 mr-3">
+                            <span>${item}</span>
+                        </li>
+                    `).join('')}
+                </ul>
+            </div>
+        `;
+        accordionContainer.appendChild(accordionItem);
+    });
+    
+    // --- CHART.JS SETUP ---
+    const ctx = document.getElementById('complianceChart').getContext('2d');
+    const allCheckboxes = document.querySelectorAll('.control-checkbox');
+    const totalControls = allCheckboxes.length;
+    const progressText = document.getElementById('progress-text');
+    
+    const complianceChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Implemented', 'Pending'],
+            datasets: [{
+                data: [0, totalControls],
+                backgroundColor: [
+                    '#16a34a', // green-600
+                    '#e5e7eb'  // gray-200
+                ],
+                borderColor: '#ffffff',
+                borderWidth: 4,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    enabled: false
+                }
+            }
+        }
+    });
+    
+    function updateChart() {
+        const completed = document.querySelectorAll('.control-checkbox:checked').length;
+        complianceChart.data.datasets[0].data[0] = completed;
+        complianceChart.data.datasets[0].data[1] = totalControls - completed;
+        complianceChart.update();
+        progressText.textContent = `${completed} / ${totalControls} Controls Implemented`;
+    }
+
+    // --- EVENT LISTENERS ---
+    document.querySelectorAll('.timeline-item').forEach(item => {
+        item.addEventListener('click', function() {
+            document.querySelectorAll('.timeline-item').forEach(el => el.classList.remove('active'));
+            this.classList.add('active');
+            const data = timelineData[this.dataset.index];
+            timelineDetailsContainer.innerHTML = `
+                <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg max-w-2xl mx-auto shadow">
+                    <h4 class="font-bold text-amber-800">${data.date}: ${data.title}</h4>
+                    <p class="mt-2 text-amber-700">${data.description}</p>
+                    <p class="mt-2 text-xs text-amber-600">Ref: ${data.citation}</p>
+                </div>
+            `;
+        });
+    });
+
+    document.querySelectorAll('#controls-accordion button').forEach(button => {
+        button.addEventListener('click', () => {
+            const content = button.nextElementSibling;
+            const icon = button.querySelector('span:last-child');
+            content.classList.toggle('hidden');
+            icon.classList.toggle('rotate-180');
+        });
+    });
+    
+    allCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateChart);
+    });
+
+    // Smooth scrolling for nav links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            document.querySelector(this.getAttribute('href')).scrollIntoView({
+                behavior: 'smooth'
+            });
+        });
+    });
+
+    // Initial state
+    updateChart();
+    if(timelineContainer.children[0]) {
+       timelineContainer.children[0].click();
+    }
+});
+</script>
+
+</body>
+</html>
